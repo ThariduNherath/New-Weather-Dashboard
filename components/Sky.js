@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 
 const vert = `varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const frag = `
@@ -84,6 +84,8 @@ void main(){
   gl_FragColor = vec4(c, 1.);
 }`;
 
+const fragLite = frag.replace("i<5", "i<3"); // fewer cloud octaves
+
 const P = {
   "clear-d": { cov: .3, dark: 0, rain: 0, snow: 0, star: 0, sun: 1, top: "#1565d8", bot: "#9ed2ff" },
   "clear-n": { cov: .22, dark: .2, rain: 0, snow: 0, star: 1, sun: 0, top: "#02050f", bot: "#162349" },
@@ -97,7 +99,7 @@ const P = {
   "snow-n": { cov: .7, dark: .4, rain: 0, snow: 1, star: 0, sun: 0, top: "#0b1222", bot: "#2a3650" },
 };
 
-function Quad({ kind, day, f }) {
+function Quad({ kind, day, f, reduced, lite }) {
   const m = useRef(), mouse = useRef([0, 0]);
   const pr = P[`${kind}-${day ? "d" : "n"}`] || P["clear-d"];
   const u = useMemo(() => ({
@@ -116,7 +118,7 @@ function Quad({ kind, day, f }) {
   }, []);
 
   useFrame(({ clock, size }, dt) => {
-    const v = m.current.uniforms, k = Math.min(1, dt * 1.5), asp = size.width / size.height;
+    const v = m.current.uniforms, k = reduced ? 1 : Math.min(1, dt * 1.5), asp = size.width / size.height;
     v.t.value = clock.elapsedTime; v.asp.value = asp;
     ["cov", "dark", "rain", "snow", "star", "sun"].forEach((x) => (v[x].value += (pr[x] - v[x].value) * k));
     v.day.value += ((day ? 1 : 0) - v.day.value) * k;
@@ -124,7 +126,7 @@ function Quad({ kind, day, f }) {
     v.m.value.x += (mouse.current[0] - v.m.value.x) * 0.05; v.m.value.y += (mouse.current[1] - v.m.value.y) * 0.05;
     const ff = Math.min(1, Math.max(0, f || 0.5));
     v.sp.value.set((ff - 0.5) * asp * 0.95, 0.1 + 0.62 * Math.sin(Math.PI * ff));
-    if (kind === "storm") {
+    if (kind === "storm" && !reduced) {
       if (Math.random() < 0.006) { v.fl.value = 0.9; v.fp.value.set((Math.random() - 0.5) * asp, 0.4 + Math.random() * 0.5); }
       else v.fl.value *= 0.88;
     } else v.fl.value = 0;
@@ -132,16 +134,23 @@ function Quad({ kind, day, f }) {
   return (
     <mesh frustumCulled={false}>
       <planeGeometry args={[2, 2]} />
-      <shaderMaterial ref={m} vertexShader={vert} fragmentShader={frag} uniforms={u} depthWrite={false} />
+      <shaderMaterial key={lite ? "l" : "h"} ref={m} vertexShader={vert} fragmentShader={lite ? fragLite : frag} uniforms={u} depthWrite={false} />
     </mesh>
   );
 }
 
-export default function Sky({ kind, day, f }) {
+function Tick({ ms }) {
+  const inv = useThree((s) => s.invalidate);
+  useEffect(() => { const t = setInterval(inv, ms); return () => clearInterval(t); }, [ms]);
+  return null;
+}
+
+export default function Sky({ kind, day, f, reduced, lite }) {
   return (
     <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
-      <Canvas dpr={[1, 1.5]} gl={{ antialias: false, powerPreference: "high-performance" }}>
-        <Quad kind={kind} day={day} f={f} />
+      <Canvas dpr={lite ? 0.6 : [1, 1.5]} frameloop={reduced || lite ? "demand" : "always"} gl={{ antialias: false, powerPreference: "high-performance" }}>
+        <Quad kind={kind} day={day} f={f} reduced={reduced} lite={lite} />
+        {lite && !reduced && <Tick ms={40} />}
       </Canvas>
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(5,9,20,.22), rgba(5,9,20,.4))" }} />
     </div>

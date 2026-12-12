@@ -25,11 +25,13 @@ void main(){
   gl_FragColor = vec4(col * l, a * .85);
 }`;
 
-function Globe({ lat, lon, kind, day }) {
-  const sway = useRef(), cl = useRef();
+function Globe({ lat, lon, kind, day, fly, snap, lite }) {
+  const sway = useRef(), cl = useRef(), gl = useRef(), gm = useRef();
+  const cur = useRef({ lat, lon });
   const [dayT, nightT] = useTexture([IMG + "earth-day.jpg", IMG + "earth-night.jpg"]);
   dayT.colorSpace = nightT.colorSpace = THREE.SRGBColorSpace;
   const wet = kind === "rain" || kind === "storm";
+  const seg = lite ? 48 : 96;
   const cu = useMemo(() => ({
     t: { value: 0 },
     th: { value: kind === "clear" ? 0.62 : kind === "storm" ? 0.3 : wet ? 0.35 : kind === "snow" ? 0.4 : 0.44 },
@@ -37,21 +39,26 @@ function Globe({ lat, lon, kind, day }) {
   }), [kind, day]);
   const au = useMemo(() => ({ c: { value: new THREE.Color(kind === "storm" ? "#8b5cf6" : day ? "#5eb0ff" : "#4f6bff") } }), [kind, day]);
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    sway.current.rotation.y = Math.sin(t * 0.2) * 0.1;
-    cl.current.rotation.y = t * 0.02;
+  useFrame(({ clock }, dt) => {
+    const t = clock.elapsedTime, c = cur.current, k = snap ? 1 : 1 - Math.exp(-dt * 2.4);
+    c.lat += (lat - c.lat) * k;
+    c.lon += (((lon - c.lon + 540) % 360) - 180) * k;
+    fly.current = Math.abs(lat - c.lat) + Math.abs(((lon - c.lon + 540) % 360) - 180); // remaining distance
+    gl.current.rotation.x = (c.lat * Math.PI) / 180;
+    gm.current.rotation.y = (-(c.lon + 90) * Math.PI) / 180;
+    sway.current.rotation.y = snap ? 0 : Math.sin(t * 0.2) * 0.1;
+    cl.current.rotation.y = snap ? 0 : t * 0.02;
     cu.t.value = t;
   });
   return (
     <group ref={sway}>
-      <group rotation={[(lat * Math.PI) / 180, 0, 0]}>
-        <mesh rotation={[0, (-(lon + 90) * Math.PI) / 180, 0]}>
-          <sphereGeometry args={[R, 96, 96]} />
+      <group ref={gl}>
+        <mesh ref={gm}>
+          <sphereGeometry args={[R, seg, seg]} />
           <meshStandardMaterial map={day ? dayT : null} color={day ? "#fff" : "#222a3d"} emissiveMap={nightT} emissive={day ? "#000" : "#ffd9a0"} emissiveIntensity={day ? 0 : 1.3} roughness={0.85} />
         </mesh>
         <mesh ref={cl} scale={1.025}>
-          <sphereGeometry args={[R, 96, 96]} />
+          <sphereGeometry args={[R, seg, seg]} />
           <shaderMaterial vertexShader={cloudV} fragmentShader={cloudF} uniforms={cu} transparent depthWrite={false} />
         </mesh>
       </group>
@@ -62,6 +69,15 @@ function Globe({ lat, lon, kind, day }) {
       <Pin />
     </group>
   );
+}
+
+// camera pulls back while the globe spins to the new city, then settles
+function Rig({ fly, snap }) {
+  useFrame(({ camera }) => {
+    const z = 5.6 + Math.min(1.8, fly.current * 0.05);
+    camera.position.z = snap ? z : camera.position.z + (z - camera.position.z) * 0.08;
+  });
+  return null;
 }
 
 function Pin() {
@@ -86,13 +102,14 @@ function Fall({ n, color, size, speed }) {
     return a;
   }, [n]);
   useFrame((_, d) => {
-    const at = ref.current.geometry.attributes.position;
+    const at = ref.current?.geometry.attributes.position;
+    if (!at) return;
     for (let i = 0; i < n; i++) { let y = at.array[i * 3 + 1] - d * speed; if (y < -2.2) y = 2.2; at.array[i * 3 + 1] = y; }
     at.needsUpdate = true;
   });
   return (
     <points ref={ref}>
-      <bufferGeometry><bufferAttribute attach="attributes-position" array={pos} count={n} itemSize={3} /></bufferGeometry>
+      <bufferGeometry key={n}><bufferAttribute attach="attributes-position" array={pos} count={n} itemSize={3} /></bufferGeometry>
       <pointsMaterial color={color} size={size} transparent opacity={0.7} depthWrite={false} />
     </points>
   );
@@ -104,17 +121,19 @@ function Flash() {
   return <pointLight ref={r} position={[0, 1, 3]} color="#c4b5fd" intensity={0} />;
 }
 
-export default function Hero3D({ kind, day, lat, lon }) {
+export default function Hero3D({ kind, day, lat, lon, perf = {} }) {
   const wet = kind === "rain" || kind === "storm";
+  const fly = useRef(0), snap = !!perf.reduced;
   return (
-    <Canvas camera={{ position: [0, 0, 5.6], fov: 45 }} dpr={[1, 2]} gl={{ alpha: true }}>
+    <Canvas camera={{ position: [0, 0, 5.6], fov: 45 }} dpr={perf.lite ? 1 : [1, 2]} frameloop={snap ? "demand" : "always"} gl={{ alpha: true }}>
       <ambientLight intensity={day ? 0.5 : 0.25} />
       <directionalLight position={[3, 2, 5]} intensity={day ? 2.2 : 0.6} />
-      {!day && <Stars radius={30} depth={20} count={600} factor={3} fade />}
-      <Globe lat={lat} lon={lon} kind={kind} day={day} />
-      {wet && <Fall n={140} color="#a8ccff" size={0.02} speed={4} />}
-      {kind === "snow" && <Fall n={100} color="#ffffff" size={0.045} speed={0.6} />}
-      {kind === "storm" && <Flash />}
+      {!day && <Stars key={perf.lite ? "l" : "h"} radius={30} depth={20} count={perf.lite ? 250 : 600} factor={3} fade />}
+      <Globe lat={lat} lon={lon} kind={kind} day={day} fly={fly} snap={snap} lite={perf.lite} />
+      <Rig fly={fly} snap={snap} />
+      {!snap && wet && <Fall key={`r${perf.lite}`} n={perf.lite ? 60 : 140} color="#a8ccff" size={0.02} speed={4} />}
+      {!snap && kind === "snow" && <Fall key={`s${perf.lite}`} n={perf.lite ? 50 : 100} color="#ffffff" size={0.045} speed={0.6} />}
+      {!snap && kind === "storm" && <Flash />}
     </Canvas>
   );
 }

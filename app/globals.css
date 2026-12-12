@@ -2,6 +2,11 @@
 
 html, body { background: #050914; }
 body { font-family: Inter, system-ui, sans-serif; overflow-x: hidden; }
+body { overscroll-behavior-y: contain; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .card { transform: none !important; }
+}
 
 .app { position: relative; min-height: 100vh; background: var(--bg); color: var(--fg); transition: background .8s, color .4s; }
 .theme-dark  { --bg: linear-gradient(180deg,#0a1226 0%,#050914 70%); --fg:#e8eefc; --cb:rgba(255,255,255,.055); --bd:rgba(255,255,255,.1); --bh:rgba(255,255,255,.25); --pop:#0e1630; --sh:rgba(0,0,0,.5); --hl:rgba(120,170,255,.16); }
@@ -58,3 +63,11 @@ body { font-family: Inter, system-ui, sans-serif; overflow-x: hidden; }
 .up { animation: up .3s cubic-bezier(.2,.8,.2,1); }
 body { padding-bottom: 0; }
 @media (max-width: 767px) { main { padding-bottom: 6rem !important; } }
+
+.skel { position: relative; overflow: hidden; background: rgba(127,150,190,.13); border-radius: .75rem; }
+.skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.1), transparent); animation: shim 1.4s infinite; }
+@keyframes shim { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skel::after { animation: none; } }
+
+.sat-ir { mix-blend-mode: screen; }
+select option { background: #0e1630; color: #e8eefc; }
