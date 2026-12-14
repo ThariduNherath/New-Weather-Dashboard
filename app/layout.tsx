@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import "./globals.css";
 import PWA from "../components/PWA";
+import { LangProvider } from "../lib/i18n";
 
 export const metadata = {
   title: "Weather Pro",
@@ -10,10 +12,10 @@ export const metadata = {
 };
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#050914" };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}<PWA /></body>
+      <body><LangProvider>{children}</LangProvider><PWA /></body>
     </html>
   );
 }

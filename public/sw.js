@@ -1,4 +1,4 @@
-const V = "wp-v1";
+const V = "wp-v3";
 const STATIC = V + "-static", PAGES = V + "-pages", ASSETS = V + "-assets";
 const KEEP = [STATIC, PAGES, ASSETS];
 
@@ -49,4 +49,17 @@ self.addEventListener("fetch", (e) => {
       })
     );
   }
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => (cs.length ? cs[0].focus() : clients.openWindow("/"))));
+});
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || "Weather Pro", {
+    body: d.body || "", tag: d.tag || "rain", icon: "/icons/192", badge: "/icons/192", data: { url: d.url || "/" },
+  }));
 });

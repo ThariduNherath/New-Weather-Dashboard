@@ -71,3 +71,12 @@ body { padding-bottom: 0; }
 
 .sat-ir { mix-blend-mode: screen; }
 select option { background: #0e1630; color: #e8eefc; }
+
+@property --ac { syntax: "<color>"; inherits: true; initial-value: #38bdf8; }
+.app { --ac: #38bdf8; transition: --ac 1.4s ease, color .4s; }
+.card { border-color: color-mix(in srgb, var(--ac) 20%, var(--bd)); background-image: linear-gradient(180deg, color-mix(in srgb, var(--ac) 10%, transparent), transparent 45%); }
+.card:hover { border-color: color-mix(in srgb, var(--ac) 55%, transparent); box-shadow: 0 10px 34px var(--sh), 0 0 26px -6px var(--ac); }
+.card::before { background: radial-gradient(420px circle at var(--mx,50%) var(--my,50%), color-mix(in srgb, var(--ac) 24%, transparent), transparent 60%); }
+.chip.on, .tab.on { background: color-mix(in srgb, var(--ac) 20%, transparent); border-color: var(--ac); color: inherit; }
+.field:focus { border-color: var(--ac); }
+.radar-bar input[type=range], .scrub-wrap input { accent-color: var(--ac); }

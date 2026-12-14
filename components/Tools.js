@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { LayoutGrid, RotateCcw, Volume2, VolumeX, Zap, RefreshCw } from "lucide-react";
 import { useLayout } from "./Layout";
 import { Install } from "./PWA";
+import NotifyToggle from "./Notify";
+import { LangToggle } from "../lib/i18n";
 
 function Sound({ kind, wind }) {
   const [on, setOn] = useState(false);
@@ -72,13 +74,14 @@ function Sound({ kind, wind }) {
   );
 }
 
-export default function Tools({ kind, wind, perf }) {
+export default function Tools({ kind, wind, perf, place }) {
   const L = useLayout();
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
       <button type="button" onClick={() => L.setEdit(!L.edit)} className={`chip !pr-3 ${L.edit ? "on" : ""}`}><LayoutGrid size={14} />{L.edit ? "Done" : "Customize"}</button>
       {L.edit && <button type="button" onClick={L.reset} className="chip !pr-3"><RotateCcw size={14} />Reset</button>}
       <Sound kind={kind} wind={wind} />
+      <LangToggle /><NotifyToggle place={place} />
       <Install />
       <button type="button" onClick={() => perf.setLite(!perf.lite)} className={`chip !pr-3 ${perf.lite ? "on" : ""}`} title="Lite = lower resolution sky, 30 fps">
         <Zap size={14} />{perf.lite ? "Lite visuals" : "Full visuals"}

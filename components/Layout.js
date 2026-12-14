@@ -1,8 +1,10 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { GripVertical, Eye, EyeOff, ChevronUp, ChevronDown } from "lucide-react";
-const IDS = ["hero", "stats", "nowcast", "activity", "h48", "chart", "aqi", "wind", "sun", "moon", "uv", "history", "heat", "surf", "met", "windmap", "radar", "compare", "trend"];
-const NAMES = { hero: "Current", stats: "Stats", nowcast: "Rain nowcast", activity: "Activities", h48: "48 hours", chart: "Temperature", aqi: "Air quality", wind: "Wind", sun: "Sun path", moon: "Moon", uv: "UV index", history: "Vs last year", heat: "Heatmap", surf: "Surf & sea", met: "Alerts & cyclone", windmap: "Wind map", radar: "Radar & satellite", compare: "Compare", trend: "Prediction" };
+
+export const IDS = ["hero", "stats", "brief", "multi", "nowcast", "activity", "h48", "chart", "aqi", "wind", "sun", "moon", "uv", "history", "heat", "surf", "tide", "air", "storm", "monsoon", "farm", "met", "windmap", "radar", "compare", "trend"];
+export const NAMES = { hero: "Current", stats: "Stats", brief: "Daily briefing", multi: "My cities", nowcast: "Rain nowcast", activity: "Activities", h48: "48 hours", chart: "Temperature", aqi: "Air quality", wind: "Wind", sun: "Sun path", moon: "Moon", uv: "UV index", history: "Vs last year", heat: "Heatmap", surf: "Surf & sea", tide: "Tides", air: "Dust & air", storm: "Thunderstorm", monsoon: "Monsoon", farm: "Farm & fishing", met: "Alerts & cyclone", windmap: "Wind map", radar: "Radar & satellite", compare: "Compare", trend: "Prediction" };
+
 const fresh = { order: IDS, hidden: [] };
 const Ctx = createContext(null);
 export const useLayout = () => useContext(Ctx);

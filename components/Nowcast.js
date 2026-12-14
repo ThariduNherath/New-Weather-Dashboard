@@ -5,7 +5,7 @@ import { CloudRain, CloudSun } from "lucide-react";
 const col = (v) => (v < 0.1 ? "rgba(148,163,184,.35)" : v < 0.6 ? "#7dd3fc" : v < 2 ? "#38bdf8" : v < 5 ? "#6366f1" : "#a855f7");
 const hm = (t) => new Date(t).toTimeString().slice(0, 5);
 
-export default function Nowcast({ lat, lon, now, demo, hours }) {
+export default function Nowcast({ lat, lon, now, demo, hours, raining }) {
   const [bars, setBars] = useState(null);
   const [est, setEst] = useState(false);
 
@@ -43,6 +43,7 @@ export default function Nowcast({ lat, lon, now, demo, hours }) {
       msg = j < 0 ? "No rain in the next 3 hours" : `Rain starts in ~${mins(list[j].t)} min`; Icon = j < 0 ? CloudSun : CloudRain;
     }
   }
+  if (raining && list.length && !wet(list[0])) { msg = "Raining now. Check the radar for when it stops."; Icon = CloudRain; }
   const peak = Math.max(0, ...list.map((b) => b.v)), mmh = peak * 4;
   const scale = Math.max(0.6, peak);
 
@@ -61,7 +62,7 @@ export default function Nowcast({ lat, lon, now, demo, hours }) {
       </div>
       {list.length === 0 ? <div className="skel h-28" /> : (
         <>
-          <div className="flex items-end gap-1 h-24">
+          <div className="flex items-end gap-1 h-40">
             {list.map((b, i) => (
               <div key={b.t} title={`${hm(b.t)} · ${(b.v * 4).toFixed(1)} mm/h`} className="flex-1 rounded-t-md transition-all duration-700"
                 style={{ height: `${Math.max(6, (b.v / scale) * 100)}%`, background: col(b.v), outline: i === 0 ? "1px solid rgba(255,255,255,.5)" : "none" }} />
